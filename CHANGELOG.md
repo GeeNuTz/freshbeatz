@@ -1,5 +1,16 @@
 # Changelog
 
+## 12.1.0 — 2026-11-09
+
+- **Fixed:** replaying a track you already knew no longer files it as a new discovery. `recordPlay` now
+  consults `seenTracks` before touching the daily ledger.
+- **Fixed:** the first-heard timestamp is never overwritten by a later replay.
+- **Fixed:** stats.fm imports count every stream as a play — including replays — so Fresh Rate is real.
+- **Fixed:** a play this client recorded is not counted twice when the same play shows up as a stream.
+- **One-time repair:** tracks that appeared as "fresh" on several days are collapsed to their earliest day,
+  and their seen-timestamp is corrected.
+- Fresh Rate now falls below 100 % as soon as you replay known music.
+
 ## 12.0.0 — 2026-11-09
 
 - Settings rebuilt with sub-tabs: **Playlists**, **Automation**, **stats.fm**, **Data**, **About**.

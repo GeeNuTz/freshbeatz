@@ -1,6 +1,6 @@
 /*!
  * Fresh Beatz — your daily new music discoveries (Spicetify Custom App)
- * v12.0.0 · https://github.com/GeeNuTz/freshbeatz
+ * v12.1.0 · https://github.com/GeeNuTz/freshbeatz
  *
  * WHAT IT DOES
  *   Keeps a local ledger of tracks you hear for the first time ("fresh"), labels them with a genre,
@@ -50,10 +50,21 @@
  *   - Everything that writes to Spotify is user-triggered, except auto-create (opt-in).
  *   - pytest-free, dependency-free: tests live in test/ and mock Spicetify in Node.
  */
-const VERSION = "12.0.0";
+const VERSION = "12.1.0";
 
 // Shown in Settings -> About, and mirrored in CHANGELOG.md in the repo.
 const CHANGELOG = [
+    {
+        version: "12.1.0",
+        date: "2026-11-09",
+        changes: [
+            "Playing a track you already knew no longer files it as a discovery.",
+            "The first-heard timestamp of a track is never overwritten by a replay.",
+            "stats.fm imports count every stream as a play, including replays.",
+            "One-time cleanup removes tracks that appeared as 'fresh' on several days.",
+            "Fresh Rate now falls below 100% when you replay known tracks.",
+        ],
+    },
     {
         version: "12.0.0",
         date: "2026-11-09",
@@ -133,6 +144,9 @@ const CHANGELOG = [
  nameWeeklyGenre: "freshbeatz:name:weeklyGenre",
     autoCreate: "freshbeatz:autoCreate:v1",
     autoSync: "freshbeatz:autoSync:v1",
+    localPlays: "freshbeatz:localPlays:v1",
+    fmPlays: "freshbeatz:fmPlays:v1",
+    dedupe: "freshbeatz:dedupe:v121",
     fmTracks: "freshbeatz:fmTracks:v1",
     fmLastSync: "freshbeatz:fmLastSync:v1",
     updateCheck: "freshbeatz:updateCheck:v1",
@@ -154,6 +168,8 @@ const CHANGELOG = [
     let statsFmName = lsGet(K.statsFmName) || "";
     let autoSync = lsGet(K.autoSync) !== "0";
     let fmTracks = getJson(K.fmTracks, {});
+    let localPlays = getJson(K.localPlays, []);
+    let fmPlays = getJson(K.fmPlays, {});
     let fmBusy = false;
     let fmState = { busy: false, last: parseInt(lsGet(K.fmLastSync) || "0", 10) || 0, added: 0, error: "" };
     const UPDATE_FEED = "https://raw.githubusercontent.com/GeeNuTz/freshbeatz/main/version.json";
@@ -187,6 +203,33 @@ const CHANGELOG = [
     const idOf = (u) => (u || "").split(":").pop();
     const dateKey = (ts) => { const d = new Date(ts || Date.now()); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
     const fmtDate = (dStr) => { const [y, m, d] = dStr.split('-'); return `${d}/${m}/${y.slice(2)}`; };
+
+    // One-time repair: before v12.1 a replay of a known track could be filed as a new discovery, so
+    // the same track may appear on several days. A track is fresh exactly once - keep the earliest.
+    if (!lsGet(K.dedupe)) {
+        const firstDay = {};
+        Object.keys(dailyLog).sort().forEach(day => {
+            const kept = [];
+            (dailyLog[day] || []).forEach(t => {
+                const id = idOf(t.uri);
+                if (firstDay[id]) return;
+                firstDay[id] = day;
+                kept.push(t);
+            });
+            if (kept.length) dailyLog[day] = kept; else delete dailyLog[day];
+        });
+        Object.keys(firstDay).forEach(id => {
+            const entry = (dailyLog[firstDay[id]] || []).find(t => idOf(t.uri) === id);
+            if (entry && entry.playedAt && (!seenTracks[id] || seenTracks[id] > entry.playedAt)) {
+                seenTracks[id] = entry.playedAt;
+            }
+        });
+        setJson(K.dailyLog, dailyLog);
+        setJson(K.seenTracks, seenTracks);
+        lsSet(K.dedupe, "1");
+        logDiag("Deduped historical discoveries");
+    }
+
 
     function normalizeGenre(g) {
         if (!g) return "Unknown";
@@ -399,17 +442,33 @@ const CHANGELOG = [
                 pages++;
 
                 for (const stream of items) {
-                    const ts = Date.parse(stream.endTime);
-                    if (!ts || ts < cutoff) { stop = true; break; }
+                    const endTs = Date.parse(stream.endTime);
+                    if (!endTs || endTs < cutoff) { stop = true; break; }
                     if (lookups >= FM_LOOKUPS_PER_SYNC) { stop = true; break; }
                     lookups++;
 
                     const rec = await resolveFmTrack(stream.trackId);
                     if (!rec) continue;
 
-                    const day = dateKey(ts);
+                    const listened = stream.playedMs || rec.duration || 0;
+                    const startTs = endTs - listened;
+                    const day = dateKey(startTs);
+                    const id = idOf(rec.uri);
                     if (!dailyLog[day]) dailyLog[day] = [];
+
                     const existing = dailyLog[day].find(x => x.uri === rec.uri);
+                    const seenBefore = !!seenTracks[id];
+                    const playedLocally = localPlays.some(p => p.t === id && Math.abs(p.ts - startTs) < 300000);
+                    const alreadyCounted = playedLocally || (existing && existing.playedAt && Math.abs(existing.playedAt - startTs) < 300000);
+                    const threshold = Math.min(rec.duration * 0.5, 30000);
+
+                    // Count the play even when the track is not new: replays are what make Fresh Rate real.
+                    const streamKey = stream.id ? "s:" + stream.id : "";
+                    if (!alreadyCounted && (!streamKey || !fmPlays[streamKey]) && listened >= threshold) {
+                        if (streamKey) fmPlays[streamKey] = 1;
+                        allPlays[day] = (allPlays[day] || 0) + 1;
+                    }
+
                     if (existing) {
                         // history sweeps log a play without knowing its length; fill that in
                         if (existing.listenedMs == null && stream.playedMs) {
@@ -417,18 +476,16 @@ const CHANGELOG = [
                         }
                         continue;
                     }
-
-                    const threshold = Math.min(rec.duration * 0.5, 30000);
-                    if ((stream.playedMs || 0) < threshold) continue;
+                    if (seenBefore) continue; // replay of a known track: counted, not a discovery
+                    if (listened < threshold) continue;
 
                     const entry = Object.assign({}, rec, {
-                        listenedMs: Math.min(rec.duration, stream.playedMs || rec.duration),
-                        playedAt: ts,
+                        listenedMs: Math.min(rec.duration, listened),
+                        playedAt: startTs,
                         source: "statsfm",
                     });
                     dailyLog[day].push(entry);
-                    if (!seenTracks[idOf(rec.uri)]) seenTracks[idOf(rec.uri)] = ts;
-                    allPlays[day] = (allPlays[day] || 0) + 1;
+                    if (!seenTracks[id]) seenTracks[id] = startTs;
                     fresh.push(entry);
                     added++;
                 }
@@ -439,6 +496,11 @@ const CHANGELOG = [
                 before = last.endTime;
             }
 
+            const fmKeys = Object.keys(fmPlays);
+            if (fmKeys.length > 1000) {
+                fmKeys.slice(0, fmKeys.length - 1000).forEach(k => delete fmPlays[k]);
+            }
+            setJson(K.fmPlays, fmPlays);
             persist();
             if (fresh.length) fetchGenres(fresh);
             fmState.last = now;
@@ -725,12 +787,23 @@ const CHANGELOG = [
         }
     }
 
-    // Commit one discovery. Called once per track/day by checkThreshold(); the dedupe here is what
-    // makes "fresh" mean first-time-ever rather than recently-played.
+    // Remember what this client just played, so a stats.fm import does not count the same play twice.
+    function rememberLocalPlay(id, ts) {
+        localPlays.push({ t: id, ts });
+        if (localPlays.length > 120) localPlays = localPlays.slice(-120);
+        setJson(K.localPlays, localPlays);
+    }
+
+    // Commit one play. Returns early for known tracks: they still count as a play, but a track is a
+    // discovery exactly once — the day it was first heard, never again.
     function recordPlay(play) {
         const d = dateKey(play.startedAt);
+        const id = idOf(play.uri);
 
         allPlays[d] = (allPlays[d] || 0) + 1;
+        rememberLocalPlay(id, play.startedAt);
+
+        if (seenTracks[id]) { persist(); return; } // replay of something already known
 
         if (!dailyLog[d]) dailyLog[d] = [];
         if (dailyLog[d].some(x => x.uri === play.uri)) {
@@ -750,7 +823,7 @@ const CHANGELOG = [
             listenedMs: Math.min(play.duration || 0, Math.round(totalPlayedMs())) || null,
             playedAt: play.startedAt,
         });
-        seenTracks[idOf(play.uri)] = play.startedAt;
+        if (!seenTracks[id]) seenTracks[id] = play.startedAt;
         persist();
         maybeAutoCreate(play);
         fetchGenres([play]);
