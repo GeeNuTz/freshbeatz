@@ -1,6 +1,6 @@
 {
-  "version": "12.4.0",
+  "version": "12.4.1",
   "date": "2026-11-09",
   "url": "https://github.com/GeeNuTz/freshbeatz",
-  "notes": "Base build 12.4.0: consistent discovery/play/rate semantics, stats.fm rebuild, settings redesign."
+  "notes": "Base build 12.4.1: fixes the sync log ReferenceError; everything else unchanged from 12.4.0."
 }

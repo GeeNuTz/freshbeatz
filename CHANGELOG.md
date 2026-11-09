@@ -1,6 +1,12 @@
 # Changelog
 
-## 12.4.0 — 2026-11-09 · base build
+## 12.4.1 — 2026-11-09 · base build
+
+- **Fixed:** the sync log line still referenced a `pages` variable that pagination removal deleted, so a
+  successful stats.fm sync reported `ReferenceError: pages is not defined` after saving its data.
+- Added a regression check that a sync completes with no runtime errors.
+
+## 12.4.0 — 2026-11-09
 
 - **Fixed scope mismatch:** the Fresh Rate used the genre-filtered track count over the day's play
   count (28 garage tracks ÷ 79 plays = 35 %). Plays and rate now always describe the same day/week;

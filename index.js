@@ -1,6 +1,6 @@
 /*!
  * Fresh Beatz — your daily new music discoveries (Spicetify Custom App)
- * v12.4.0 · https://github.com/GeeNuTz/freshbeatz
+ * v12.4.1 · https://github.com/GeeNuTz/freshbeatz
  *
  * WHAT IT DOES
  *   Keeps a local ledger of tracks you hear for the first time ("fresh"), labels them with a genre,
@@ -50,10 +50,17 @@
  *   - Everything that writes to Spotify is user-triggered, except auto-create (opt-in).
  *   - pytest-free, dependency-free: tests live in test/ and mock Spicetify in Node.
  */
-const VERSION = "12.4.0";
+const VERSION = "12.4.1";
 
 // Shown in Settings -> About, and mirrored in CHANGELOG.md in the repo.
 const CHANGELOG = [
+    {
+        version: "12.4.1",
+        date: "2026-11-09",
+        changes: [
+            "Fixed a stale variable in the sync log line that made a successful sync report a ReferenceError.",
+        ],
+    },
     {
         version: "12.4.0",
         date: "2026-11-09",
@@ -547,7 +554,7 @@ const CHANGELOG = [
             fmState.added = added;
             lsSet(K.fmLastSync, String(now));
             setJson(K.fmTracks, fmTracks);
-            logDiag(`stats.fm sync: +${added} plays over ${pages} page(s)`);
+            logDiag(`stats.fm sync: +${added} plays`);
             if (added) Spicetify.showNotification(`✨ Imported ${added} plays from stats.fm`);
         } catch (e) {
             fmState.error = String(e);

@@ -133,20 +133,20 @@ Spotify nor a browser:
 
 ```bash
 cd test
-TARGET=../v12.4.0/index.js SKIP_TIME=1 node audit.test.mjs
-TARGET=../v12.4.0/index.js node regression.test.mjs
-TARGET=../v12.4.0/index.js node features.test.mjs
-TARGET=../v12.4.0/index.js node genres.test.mjs
-TARGET=../v12.4.0/index.js node v12.test.mjs
-TARGET=../v12.4.0/index.js node freshness.test.mjs
-TARGET=../v12.4.0/index.js node v122.test.mjs
+TARGET=../v12.4.1/index.js SKIP_TIME=1 node audit.test.mjs
+TARGET=../v12.4.1/index.js node regression.test.mjs
+TARGET=../v12.4.1/index.js node features.test.mjs
+TARGET=../v12.4.1/index.js node genres.test.mjs
+TARGET=../v12.4.1/index.js node v12.test.mjs
+TARGET=../v12.4.1/index.js node freshness.test.mjs
+TARGET=../v12.4.1/index.js node v122.test.mjs
 ```
 
 77 checks across seven suites. The file header documents the data flow, storage keys and invariants.
 
 ## Versioning
 
-**v12.4.0 is the base build** — the first version where discovery, play counts, rate, playlist sync and
+**v12.4.1 is the base build** — the first version where discovery, play counts, rate, playlist sync and
 settings behave consistently. Further work should stay additive and keep the test suites green.
 
 ## Changelog
