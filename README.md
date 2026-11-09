@@ -148,10 +148,7 @@ TARGET=../v12.4.1/index.js node v122.test.mjs
 
 **v12.4.1 is the base build** — the first version where discovery, play counts, rate, playlist sync and
 settings behave consistently. Further work should stay additive and keep the test suites green.
-
-## Versioning
-
-`12.4.1` is the base build. `version.json` mirrors `VERSION` in `index.js`.
+`version.json` mirrors `VERSION` in `index.js`.
 
 ## Changelog
 
