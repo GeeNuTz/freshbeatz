@@ -2,5 +2,5 @@
   "version": "12.4.0",
   "date": "2026-11-09",
   "url": "https://github.com/GeeNuTz/freshbeatz",
-  "notes": "Plays and Fresh Rate always describe the same day/week; genre filter no longer skews the rate."
+  "notes": "Base build 12.4.0: consistent discovery/play/rate semantics, stats.fm rebuild, settings redesign."
 }

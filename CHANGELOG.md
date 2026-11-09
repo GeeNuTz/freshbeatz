@@ -1,11 +1,12 @@
 # Changelog
 
-## 12.4.0 — 2026-11-09
+## 12.4.0 — 2026-11-09 · base build
 
 - **Fixed scope mismatch:** the Fresh Rate used the genre-filtered track count over the day's play
   count (28 garage tracks ÷ 79 plays = 35 %). Plays and rate now always describe the same day/week;
   the Patterns sub-label says "of the day's plays were new".
 - The list, Fresh Tracks card and Genres card still follow the genre filter — only the rate is period-scoped.
+- Marked as the **base build**: discovery, play counts, rate, playlist sync and settings are consistent.
 
 ## 12.3.0 — 2026-11-09
 
