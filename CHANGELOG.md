@@ -1,5 +1,13 @@
 # Changelog
 
+## 12.2.0 — 2026-11-09
+
+- **Days without replay data no longer claim 100 %.** A rate is only shown when replays were
+  observable (v12.1+ tracking, or a day rebuilt from stats.fm); otherwise the card shows `—`.
+- **Rebuild play counts** (Settings → stats.fm) replaces guessed totals with real stream counts for the
+  last 7 days, so older days get an honest Fresh Rate.
+- **Weekly Fresh Rate** is only shown when every day in the window has replay data.
+
 ## 12.1.0 — 2026-11-09
 
 - **Fixed:** replaying a track you already knew no longer files it as a new discovery. `recordPlay` now

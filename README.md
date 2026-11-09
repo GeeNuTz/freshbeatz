@@ -57,7 +57,8 @@ Restart Spotify and pick **Fresh Beatz** in the left sidebar.
 - **Genres** — distinct genres in the selection (follows the genre filter).
 - **Fresh Rate** — fresh tracks ÷ plays for the period. Replays count as plays, so it drops below 100 %
   as soon as you play something you already knew. A track is a discovery exactly once: the day you first
-  heard it.
+  heard it. Days from before replay tracking show `—` until you run **Rebuild play counts**
+  (Settings → stats.fm), which replaces guessed totals with real stream counts for the last 7 days.
 - **Current Streak** — consecutive days with at least one discovery; today being empty doesn't break it.
 
 ## Data, privacy, and what leaves the machine

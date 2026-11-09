@@ -1,6 +1,6 @@
 /*!
  * Fresh Beatz — your daily new music discoveries (Spicetify Custom App)
- * v12.1.0 · https://github.com/GeeNuTz/freshbeatz
+ * v12.2.0 · https://github.com/GeeNuTz/freshbeatz
  *
  * WHAT IT DOES
  *   Keeps a local ledger of tracks you hear for the first time ("fresh"), labels them with a genre,
@@ -50,10 +50,19 @@
  *   - Everything that writes to Spotify is user-triggered, except auto-create (opt-in).
  *   - pytest-free, dependency-free: tests live in test/ and mock Spicetify in Node.
  */
-const VERSION = "12.1.0";
+const VERSION = "12.2.0";
 
 // Shown in Settings -> About, and mirrored in CHANGELOG.md in the repo.
 const CHANGELOG = [
+    {
+        version: "12.2.0",
+        date: "2026-11-09",
+        changes: [
+            "Days without replay data no longer claim a 100% Fresh Rate — they show —.",
+            "New 'Rebuild play counts' action replaces guessed totals with real stats.fm streams.",
+            "Weekly Fresh Rate is only shown when every day in the window has replay data.",
+        ],
+    },
     {
         version: "12.1.0",
         date: "2026-11-09",
@@ -147,6 +156,8 @@ const CHANGELOG = [
     localPlays: "freshbeatz:localPlays:v1",
     fmPlays: "freshbeatz:fmPlays:v1",
     dedupe: "freshbeatz:dedupe:v121",
+    replayFrom: "freshbeatz:replayFrom:v1",
+    playsVerified: "freshbeatz:playsVerified:v1",
     fmTracks: "freshbeatz:fmTracks:v1",
     fmLastSync: "freshbeatz:fmLastSync:v1",
     updateCheck: "freshbeatz:updateCheck:v1",
@@ -170,6 +181,8 @@ const CHANGELOG = [
     let fmTracks = getJson(K.fmTracks, {});
     let localPlays = getJson(K.localPlays, []);
     let fmPlays = getJson(K.fmPlays, {});
+    let playsVerified = getJson(K.playsVerified, {});
+    let replayFrom = lsGet(K.replayFrom) || "";
     let fmBusy = false;
     let fmState = { busy: false, last: parseInt(lsGet(K.fmLastSync) || "0", 10) || 0, added: 0, error: "" };
     const UPDATE_FEED = "https://raw.githubusercontent.com/GeeNuTz/freshbeatz/main/version.json";
@@ -203,6 +216,13 @@ const CHANGELOG = [
     const idOf = (u) => (u || "").split(":").pop();
     const dateKey = (ts) => { const d = new Date(ts || Date.now()); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
     const fmtDate = (dStr) => { const [y, m, d] = dStr.split('-'); return `${d}/${m}/${y.slice(2)}`; };
+
+    // Replay-aware counting starts with this version; earlier days only know "at least one play per
+    // discovery", so their Fresh Rate is not measurable and the UI says so instead of printing 100%.
+    if (!replayFrom) {
+        replayFrom = dateKey();
+        lsSet(K.replayFrom, replayFrom);
+    }
 
     // One-time repair: before v12.1 a replay of a known track could be filed as a new discovery, so
     // the same track may appear on several days. A track is fresh exactly once - keep the earliest.
@@ -516,6 +536,65 @@ const CHANGELOG = [
         } finally {
             fmBusy = false;
             fmState.busy = false;
+            window.dispatchEvent(new CustomEvent("freshbeatz:update"));
+        }
+    }
+
+    // Replace guessed play totals with real stream counts. Counting needs only endTime + playedMs,
+    // so this costs no per-track lookups and can sweep a week in a handful of requests.
+    async function rebuildPlayCounts(span) {
+        if (!statsFmUser) return Spicetify.showNotification("Link stats.fm first", true);
+        if (fmBusy) return;
+        const days = span || 7;
+        const cutoff = Date.now() - days * 86400000;
+        const counts = {};
+        let before = "", pages = 0, oldest = Date.now(), complete = false;
+
+        fmBusy = true; fmState.busy = true; fmState.error = "";
+        window.dispatchEvent(new CustomEvent("freshbeatz:update"));
+        try {
+            while (pages < 60) {
+                const url = `${FM_API}/users/${encodeURIComponent(statsFmUser)}/streams?limit=100${before ? `&before=${encodeURIComponent(before)}` : ""}`;
+                const res = await fetch(url);
+                if (!res.ok) throw new Error("streams " + res.status);
+                const items = (await res.json()).items || [];
+                if (!items.length) { complete = true; break; }
+                pages++;
+                for (const stream of items) {
+                    const ts = Date.parse(stream.endTime);
+                    if (!ts) continue;
+                    oldest = Math.min(oldest, ts);
+                    if (ts < cutoff) continue;
+                    if ((stream.playedMs || 0) < 30000) continue;
+                    const day = dateKey(ts - (stream.playedMs || 0));
+                    counts[day] = (counts[day] || 0) + 1;
+                }
+                const last = items[items.length - 1];
+                if (!last || !last.endTime || last.endTime === before) { complete = true; break; }
+                before = last.endTime;
+                if (oldest < cutoff) { complete = true; break; }
+            }
+
+            let updated = 0;
+            const oldestDay = dateKey(oldest);
+            for (let i = 1; i < days; i++) {
+                const day = dateKey(Date.now() - i * 86400000);
+                if (!complete && day <= oldestDay) continue; // coverage stops here
+                const fresh = (dailyLog[day] || []).length;
+                allPlays[day] = Math.max(counts[day] || 0, fresh);
+                playsVerified[day] = 1;
+                updated++;
+            }
+            persist();
+            setJson(K.playsVerified, playsVerified);
+            logDiag(`Rebuilt play counts for ${updated} days`);
+            Spicetify.showNotification(`Rebuilt play counts for ${updated} days`);
+        } catch (e) {
+            fmState.error = String(e);
+            logDiag("Rebuild failed", String(e));
+            Spicetify.showNotification("Could not rebuild play counts", true);
+        } finally {
+            fmBusy = false; fmState.busy = false;
             window.dispatchEvent(new CustomEvent("freshbeatz:update"));
         }
     }
@@ -1016,6 +1095,12 @@ const CHANGELOG = [
         }
 
         const freshTracksCount = filteredTracks.length;
+        // A rate is only meaningful for days where replays were observable. Older days only know
+        // "at least one play per discovery", so they say so instead of pretending to be 100%.
+        const hasReplayData = (day) => !!(playsVerified[day] || (replayFrom && day >= replayFrom));
+        const rateKnown = selectedDate === "weekly"
+            ? Array.from({ length: 7 }, (_, i) => dateKey(Date.now() - i * 86400000)).every(hasReplayData)
+            : hasReplayData(selectedDate);
         const safeTotalPlays = totalPlaysCount;
         const freshRatio = safeTotalPlays > 0 ? Math.min(100, Math.round((freshTracksCount / safeTotalPlays) * 100)) : (freshTracksCount > 0 ? 100 : 0);
 
@@ -1079,9 +1164,9 @@ const CHANGELOG = [
                                             h("div", { className: "fb-label", style: { marginBottom: "16px" } }, "Patterns"),
                                             h("div", { className: "fb-pattern-grid" },
                                               h("div", { className: "fb-pattern-box" },
-                                                h("div", { className: "fb-pattern-val" }, freshRatio + "%"),
+                                                h("div", { className: "fb-pattern-val" }, rateKnown ? freshRatio + "%" : "—"),
                                                 h("div", { className: "fb-pattern-lbl" }, "Fresh Rate"),
-                                                h("div", { className: "fb-pattern-sub" }, "of all plays were new")
+                                                h("div", { className: "fb-pattern-sub" }, rateKnown ? "of all plays were new" : "sync stats.fm to measure replays")
                                               ),
                                               h("div", { className: "fb-pattern-box" },
                                                 h("div", { className: "fb-pattern-val" }, safeTotalPlays),
@@ -1194,7 +1279,12 @@ const CHANGELOG = [
                             className: "fb-btn-secondary",
                             disabled: fmState.busy,
                             onClick: () => { syncStatsFm(true); forceTick(t => t + 1); }
-                        }, fmState.busy ? "Syncing…" : "Sync now") : null
+                        }, fmState.busy ? "Syncing…" : "Sync now") : null,
+                        statsFmUser ? h("button", {
+                            className: "fb-btn-secondary",
+                            disabled: fmState.busy,
+                            onClick: () => { rebuildPlayCounts(7); forceTick(t => t + 1); }
+                        }, "Rebuild play counts") : null
                     )
                 )
             ),
