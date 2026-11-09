@@ -5,7 +5,7 @@
 Fresh Beatz answers one question: *what did I hear for the first time today?* It tracks plays locally as they
 happen, labels them with a genre, and can build or update the matching Spotify playlist in one click.
 
-![Dashboard — all genres](docs/screenshots/dashboard-all-genres.jpg)
+![Dashboard — today](docs/screenshots/dashboard-today.jpg)
 
 ---
 
@@ -22,7 +22,7 @@ happen, labels them with a genre, and can build or update the matching Spotify p
 - **Phone plays.** With an optional linked [stats.fm](https://stats.fm) profile, streams from any device
   — including days before this app existed — are imported with their real listening time.
 
-![Dashboard — genre filter](docs/screenshots/dashboard-uk-garage.jpg)
+![Dashboard — weekly view](docs/screenshots/dashboard-weekly.jpg)
 
 ## Install
 

@@ -1,6 +1,6 @@
 /*!
  * Fresh Beatz — your daily new music discoveries (Spicetify Custom App)
- * v12.2.0 · https://github.com/GeeNuTz/freshbeatz
+ * v12.3.0 · https://github.com/GeeNuTz/freshbeatz
  *
  * WHAT IT DOES
  *   Keeps a local ledger of tracks you hear for the first time ("fresh"), labels them with a genre,
@@ -50,10 +50,20 @@
  *   - Everything that writes to Spotify is user-triggered, except auto-create (opt-in).
  *   - pytest-free, dependency-free: tests live in test/ and mock Spicetify in Node.
  */
-const VERSION = "12.2.0";
+const VERSION = "12.3.0";
 
 // Shown in Settings -> About, and mirrored in CHANGELOG.md in the repo.
 const CHANGELOG = [
+    {
+        version: "12.3.0",
+        date: "2026-11-09",
+        changes: [
+            "Fixed play-count rebuild: stats.fm does not paginate with before=, so only the newest page was read.",
+            "Rebuild now reads a single large page and refuses to mark a day verified without coverage.",
+            "A day with discoveries but zero streams is left unmeasured instead of being faked to 100%.",
+            "Periodic sync also reads a larger window (300 streams, 1000 on manual sync).",
+        ],
+    },
     {
         version: "12.2.0",
         date: "2026-11-09",
@@ -158,6 +168,7 @@ const CHANGELOG = [
     dedupe: "freshbeatz:dedupe:v121",
     replayFrom: "freshbeatz:replayFrom:v1",
     playsVerified: "freshbeatz:playsVerified:v1",
+    verifiedFix: "freshbeatz:verifiedFix:v1",
     fmTracks: "freshbeatz:fmTracks:v1",
     fmLastSync: "freshbeatz:fmLastSync:v1",
     updateCheck: "freshbeatz:updateCheck:v1",
@@ -216,6 +227,14 @@ const CHANGELOG = [
     const idOf = (u) => (u || "").split(":").pop();
     const dateKey = (ts) => { const d = new Date(ts || Date.now()); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
     const fmtDate = (dStr) => { const [y, m, d] = dStr.split('-'); return `${d}/${m}/${y.slice(2)}`; };
+
+    // The v12.2 rebuild marked days verified after reading only stats.fm's newest page. Drop those
+    // marks once; the days show "—" again until a correct rebuild runs.
+    if (!lsGet(K.verifiedFix)) {
+        playsVerified = {};
+        setJson(K.playsVerified, playsVerified);
+        lsSet(K.verifiedFix, "1");
+    }
 
     // Replay-aware counting starts with this version; earlier days only know "at least one play per
     // discovery", so their Fresh Rate is not measurable and the UI says so instead of printing 100%.
@@ -445,75 +464,67 @@ const CHANGELOG = [
         const now = Date.now();
         if (!manual && fmState.last && now - fmState.last < 30 * 60000) return;
         const cutoff = now - (manual ? 14 : 2) * 86400000;
+        // stats.fm's streams endpoint ignores every pagination parameter we tried and returns the
+        // newest page only, so ask for one big page instead of paging with before=.
+        const limit = manual ? 1000 : 300;
 
         fmBusy = true; fmState.busy = true; fmState.error = "";
         window.dispatchEvent(new CustomEvent("freshbeatz:update"));
 
-        let added = 0, lookups = 0, pages = 0, stop = false;
+        let added = 0, lookups = 0;
         const fresh = [];
         try {
-            let before = "";
-            while (!stop && pages < 6) {
-                const url = `${FM_API}/users/${encodeURIComponent(statsFmUser)}/streams?limit=100${before ? `&before=${encodeURIComponent(before)}` : ""}`;
-                const res = await fetch(url);
-                if (!res.ok) throw new Error("streams " + res.status);
-                const items = (await res.json()).items || [];
-                if (!items.length) break;
-                pages++;
+            const res = await fetch(`${FM_API}/users/${encodeURIComponent(statsFmUser)}/streams?limit=${limit}`);
+            if (!res.ok) throw new Error("streams " + res.status);
+            const items = (await res.json()).items || [];
 
-                for (const stream of items) {
-                    const endTs = Date.parse(stream.endTime);
-                    if (!endTs || endTs < cutoff) { stop = true; break; }
-                    if (lookups >= FM_LOOKUPS_PER_SYNC) { stop = true; break; }
-                    lookups++;
+            for (const stream of items) {
+                const endTs = Date.parse(stream.endTime);
+                if (!endTs || endTs < cutoff) break;
+                if (lookups >= FM_LOOKUPS_PER_SYNC) break;
+                lookups++;
 
-                    const rec = await resolveFmTrack(stream.trackId);
-                    if (!rec) continue;
+                const rec = await resolveFmTrack(stream.trackId);
+                if (!rec) continue;
 
-                    const listened = stream.playedMs || rec.duration || 0;
-                    const startTs = endTs - listened;
-                    const day = dateKey(startTs);
-                    const id = idOf(rec.uri);
-                    if (!dailyLog[day]) dailyLog[day] = [];
+                const listened = stream.playedMs || rec.duration || 0;
+                const startTs = endTs - listened;
+                const day = dateKey(startTs);
+                const id = idOf(rec.uri);
+                if (!dailyLog[day]) dailyLog[day] = [];
 
-                    const existing = dailyLog[day].find(x => x.uri === rec.uri);
-                    const seenBefore = !!seenTracks[id];
-                    const playedLocally = localPlays.some(p => p.t === id && Math.abs(p.ts - startTs) < 300000);
-                    const alreadyCounted = playedLocally || (existing && existing.playedAt && Math.abs(existing.playedAt - startTs) < 300000);
-                    const threshold = Math.min(rec.duration * 0.5, 30000);
+                const existing = dailyLog[day].find(x => x.uri === rec.uri);
+                const seenBefore = !!seenTracks[id];
+                const playedLocally = localPlays.some(p => p.t === id && Math.abs(p.ts - startTs) < 300000);
+                const alreadyCounted = playedLocally || (existing && existing.playedAt && Math.abs(existing.playedAt - startTs) < 300000);
+                const threshold = Math.min(rec.duration * 0.5, 30000);
 
-                    // Count the play even when the track is not new: replays are what make Fresh Rate real.
-                    const streamKey = stream.id ? "s:" + stream.id : "";
-                    if (!alreadyCounted && (!streamKey || !fmPlays[streamKey]) && listened >= threshold) {
-                        if (streamKey) fmPlays[streamKey] = 1;
-                        allPlays[day] = (allPlays[day] || 0) + 1;
-                    }
-
-                    if (existing) {
-                        // history sweeps log a play without knowing its length; fill that in
-                        if (existing.listenedMs == null && stream.playedMs) {
-                            existing.listenedMs = Math.min(rec.duration, stream.playedMs);
-                        }
-                        continue;
-                    }
-                    if (seenBefore) continue; // replay of a known track: counted, not a discovery
-                    if (listened < threshold) continue;
-
-                    const entry = Object.assign({}, rec, {
-                        listenedMs: Math.min(rec.duration, listened),
-                        playedAt: startTs,
-                        source: "statsfm",
-                    });
-                    dailyLog[day].push(entry);
-                    if (!seenTracks[id]) seenTracks[id] = startTs;
-                    fresh.push(entry);
-                    added++;
+                // Count the play even when the track is not new: replays are what make Fresh Rate real.
+                const streamKey = stream.id ? "s:" + stream.id : "";
+                if (!alreadyCounted && (!streamKey || !fmPlays[streamKey]) && listened >= threshold) {
+                    if (streamKey) fmPlays[streamKey] = 1;
+                    allPlays[day] = (allPlays[day] || 0) + 1;
                 }
-                if (stop) break;
 
-                const last = items[items.length - 1];
-                if (!last || !last.endTime || last.endTime === before) break;
-                before = last.endTime;
+                if (existing) {
+                    // history sweeps log a play without knowing its length; fill that in
+                    if (existing.listenedMs == null && stream.playedMs) {
+                        existing.listenedMs = Math.min(rec.duration, stream.playedMs);
+                    }
+                    continue;
+                }
+                if (seenBefore) continue; // replay of a known track: counted, not a discovery
+                if (listened < threshold) continue;
+
+                const entry = Object.assign({}, rec, {
+                    listenedMs: Math.min(rec.duration, listened),
+                    playedAt: startTs,
+                    source: "statsfm",
+                });
+                dailyLog[day].push(entry);
+                if (!seenTracks[id]) seenTracks[id] = startTs;
+                fresh.push(entry);
+                added++;
             }
 
             const fmKeys = Object.keys(fmPlays);
@@ -541,54 +552,59 @@ const CHANGELOG = [
     }
 
     // Replace guessed play totals with real stream counts. Counting needs only endTime + playedMs,
-    // so this costs no per-track lookups and can sweep a week in a handful of requests.
+    // so this costs no per-track lookups. stats.fm returns the newest N streams in one page and
+    // ignores pagination parameters, so the window size is the limit.
     async function rebuildPlayCounts(span) {
         if (!statsFmUser) return Spicetify.showNotification("Link stats.fm first", true);
         if (fmBusy) return;
         const days = span || 7;
         const cutoff = Date.now() - days * 86400000;
-        const counts = {};
-        let before = "", pages = 0, oldest = Date.now(), complete = false;
 
         fmBusy = true; fmState.busy = true; fmState.error = "";
         window.dispatchEvent(new CustomEvent("freshbeatz:update"));
         try {
-            while (pages < 60) {
-                const url = `${FM_API}/users/${encodeURIComponent(statsFmUser)}/streams?limit=100${before ? `&before=${encodeURIComponent(before)}` : ""}`;
-                const res = await fetch(url);
-                if (!res.ok) throw new Error("streams " + res.status);
-                const items = (await res.json()).items || [];
-                if (!items.length) { complete = true; break; }
-                pages++;
-                for (const stream of items) {
-                    const ts = Date.parse(stream.endTime);
-                    if (!ts) continue;
-                    oldest = Math.min(oldest, ts);
-                    if (ts < cutoff) continue;
-                    if ((stream.playedMs || 0) < 30000) continue;
-                    const day = dateKey(ts - (stream.playedMs || 0));
-                    counts[day] = (counts[day] || 0) + 1;
-                }
-                const last = items[items.length - 1];
-                if (!last || !last.endTime || last.endTime === before) { complete = true; break; }
-                before = last.endTime;
-                if (oldest < cutoff) { complete = true; break; }
+            const res = await fetch(`${FM_API}/users/${encodeURIComponent(statsFmUser)}/streams?limit=1500`);
+            if (!res.ok) throw new Error("streams " + res.status);
+            const items = (await res.json()).items || [];
+            if (!items.length) throw new Error("no streams returned");
+
+            const counts = {};
+            let oldest = Date.now();
+            for (const stream of items) {
+                const ts = Date.parse(stream.endTime);
+                if (!ts) continue;
+                oldest = Math.min(oldest, ts);
+                if (ts < cutoff) continue;
+                if ((stream.playedMs || 0) < 30000) continue;
+                const day = dateKey(ts - (stream.playedMs || 0));
+                counts[day] = (counts[day] || 0) + 1;
             }
 
-            let updated = 0;
+            // Coverage: the page must reach past the window before older days can be trusted.
+            const complete = oldest <= cutoff;
             const oldestDay = dateKey(oldest);
+            let updated = 0;
+
             for (let i = 1; i < days; i++) {
                 const day = dateKey(Date.now() - i * 86400000);
-                if (!complete && day <= oldestDay) continue; // coverage stops here
+                if (!complete && day <= oldestDay) continue;
+
                 const fresh = (dailyLog[day] || []).length;
-                allPlays[day] = Math.max(counts[day] || 0, fresh);
+                const counted = counts[day] || 0;
+                // Discovery but no stream: stats.fm disagrees with us. Leave the day unmeasured
+                // rather than reintroducing a fake 100%.
+                if (counted === 0 && fresh > 0) continue;
+
+                allPlays[day] = Math.max(counted, fresh);
                 playsVerified[day] = 1;
                 updated++;
             }
+
             persist();
             setJson(K.playsVerified, playsVerified);
-            logDiag(`Rebuilt play counts for ${updated} days`);
-            Spicetify.showNotification(`Rebuilt play counts for ${updated} days`);
+            logDiag(`Rebuilt play counts for ${updated} days (complete=${complete})`);
+            if (!updated) Spicetify.showNotification("No days could be measured from stats.fm", true);
+            else Spicetify.showNotification(`Rebuilt play counts for ${updated} days`);
         } catch (e) {
             fmState.error = String(e);
             logDiag("Rebuild failed", String(e));

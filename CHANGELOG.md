@@ -1,5 +1,16 @@
 # Changelog
 
+## 12.3.0 — 2026-11-09
+
+- **Fixed rebuild:** stats.fm ignores `before=` pagination, so v12.2 read only the newest page and then
+  treated every older day as "no plays" — `max(0, fresh)` recreated the fake 100 %. The rebuild now reads
+  one large page (1500 streams), requires the page to reach past the window, and refuses to mark a day
+  verified without coverage.
+- **Cleared stale marks:** days verified by the broken v12.2 rebuild are reset once, so they show `—`
+  until a correct rebuild runs.
+- Empty stream lists are an error, never a silent fake.
+- Periodic sync reads 300 streams (1000 on manual sync) in one request.
+
 ## 12.2.0 — 2026-11-09
 
 - **Days without replay data no longer claim 100 %.** A rate is only shown when replays were

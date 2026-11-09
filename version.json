@@ -1,6 +1,6 @@
 {
-  "version": "12.2.0",
+  "version": "12.3.0",
   "date": "2026-11-09",
   "url": "https://github.com/GeeNuTz/freshbeatz",
-  "notes": "Honest Fresh Rate: no fake 100% on unmeasured days; rebuild play counts from stats.fm streams."
+  "notes": "Rebuild fixed: one large stats.fm page, coverage required, stale verified marks cleared."
 }
