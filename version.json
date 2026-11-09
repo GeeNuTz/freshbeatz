@@ -1,6 +1,6 @@
 {
-  "version": "12.3.0",
+  "version": "12.4.0",
   "date": "2026-11-09",
   "url": "https://github.com/GeeNuTz/freshbeatz",
-  "notes": "Rebuild fixed: one large stats.fm page, coverage required, stale verified marks cleared."
+  "notes": "Plays and Fresh Rate always describe the same day/week; genre filter no longer skews the rate."
 }

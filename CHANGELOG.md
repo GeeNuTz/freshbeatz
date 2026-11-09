@@ -1,5 +1,12 @@
 # Changelog
 
+## 12.4.0 — 2026-11-09
+
+- **Fixed scope mismatch:** the Fresh Rate used the genre-filtered track count over the day's play
+  count (28 garage tracks ÷ 79 plays = 35 %). Plays and rate now always describe the same day/week;
+  the Patterns sub-label says "of the day's plays were new".
+- The list, Fresh Tracks card and Genres card still follow the genre filter — only the rate is period-scoped.
+
 ## 12.3.0 — 2026-11-09
 
 - **Fixed rebuild:** stats.fm ignores `before=` pagination, so v12.2 read only the newest page and then

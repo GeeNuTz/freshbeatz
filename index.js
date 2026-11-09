@@ -1,6 +1,6 @@
 /*!
  * Fresh Beatz — your daily new music discoveries (Spicetify Custom App)
- * v12.3.0 · https://github.com/GeeNuTz/freshbeatz
+ * v12.4.0 · https://github.com/GeeNuTz/freshbeatz
  *
  * WHAT IT DOES
  *   Keeps a local ledger of tracks you hear for the first time ("fresh"), labels them with a genre,
@@ -50,10 +50,19 @@
  *   - Everything that writes to Spotify is user-triggered, except auto-create (opt-in).
  *   - pytest-free, dependency-free: tests live in test/ and mock Spicetify in Node.
  */
-const VERSION = "12.3.0";
+const VERSION = "12.4.0";
 
 // Shown in Settings -> About, and mirrored in CHANGELOG.md in the repo.
 const CHANGELOG = [
+    {
+        version: "12.4.0",
+        date: "2026-11-09",
+        changes: [
+            "Fresh Rate now uses the day's (or week's) discovery count, not the genre-filtered one.",
+            "Plays and rate always describe the same period, even with a genre filter applied.",
+            "The Patterns sub-label names the period instead of saying 'all plays'.",
+        ],
+    },
     {
         version: "12.3.0",
         date: "2026-11-09",
@@ -1110,7 +1119,8 @@ const CHANGELOG = [
             totalPlaysCount = allPlays[selectedDate] || 0;
         }
 
-        const freshTracksCount = filteredTracks.length;
+        const freshTracksCount = filteredTracks.length;   // what the list shows (respects genre filter)
+        const periodFreshCount = rawTracks.length;        // what the rate describes (day or week)
         // A rate is only meaningful for days where replays were observable. Older days only know
         // "at least one play per discovery", so they say so instead of pretending to be 100%.
         const hasReplayData = (day) => !!(playsVerified[day] || (replayFrom && day >= replayFrom));
@@ -1118,7 +1128,8 @@ const CHANGELOG = [
             ? Array.from({ length: 7 }, (_, i) => dateKey(Date.now() - i * 86400000)).every(hasReplayData)
             : hasReplayData(selectedDate);
         const safeTotalPlays = totalPlaysCount;
-        const freshRatio = safeTotalPlays > 0 ? Math.min(100, Math.round((freshTracksCount / safeTotalPlays) * 100)) : (freshTracksCount > 0 ? 100 : 0);
+        // Numerator and denominator must cover the same scope: the selected day/week, not the filter.
+        const freshRatio = safeTotalPlays > 0 ? Math.min(100, Math.round((periodFreshCount / safeTotalPlays) * 100)) : (periodFreshCount > 0 ? 100 : 0);
 
         let streak = 0;
         const streakCursor = new Date();
@@ -1182,7 +1193,9 @@ const CHANGELOG = [
                                               h("div", { className: "fb-pattern-box" },
                                                 h("div", { className: "fb-pattern-val" }, rateKnown ? freshRatio + "%" : "—"),
                                                 h("div", { className: "fb-pattern-lbl" }, "Fresh Rate"),
-                                                h("div", { className: "fb-pattern-sub" }, rateKnown ? "of all plays were new" : "sync stats.fm to measure replays")
+                                                h("div", { className: "fb-pattern-sub" }, rateKnown
+                                                    ? (selectedDate === "weekly" ? "of the week's plays were new" : "of the day's plays were new")
+                                                    : "sync stats.fm to measure replays")
                                               ),
                                               h("div", { className: "fb-pattern-box" },
                                                 h("div", { className: "fb-pattern-val" }, safeTotalPlays),
