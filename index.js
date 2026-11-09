@@ -563,6 +563,8 @@ const CHANGELOG = [
         }
     }
 
+    // Create or top up the playlist for one slice. `date` is a YYYY-MM-DD key or "weekly";
+    // `genre` is "all" or a normalised genre name; `tracks` is the already-filtered selection.
     async function handlePlaylistAction(action, date, genre, tracks) {
         const dailyAll = lsGet(K.nameDailyAll) || "{date} FreshBeatz";
         const dailyGenre = lsGet(K.nameDailyGenre) || "{date} Fresh {genre} Beatz";
@@ -723,6 +725,8 @@ const CHANGELOG = [
         }
     }
 
+    // Commit one discovery. Called once per track/day by checkThreshold(); the dedupe here is what
+    // makes "fresh" mean first-time-ever rather than recently-played.
     function recordPlay(play) {
         const d = dateKey(play.startedAt);
 
@@ -759,6 +763,8 @@ const CHANGELOG = [
         currentPlay = null;
     }
 
+    // Reconcile with Spotify's own history (last 100 plays) so phone listening is not lost.
+    // Idempotent while in flight: boot, the 10-minute timer and the Diagnostics button share one run.
     let sweepInFlight = null;
     function sweepHistory() {
         if (sweepInFlight) return sweepInFlight;
