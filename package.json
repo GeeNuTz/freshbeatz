@@ -1,0 +1,15 @@
+{
+  "name": "freshbeatz",
+  "version": "12.4.1",
+  "private": true,
+  "description": "Spicetify Custom App that tracks daily new music discoveries and builds playlists from them.",
+  "license": "MIT",
+  "main": "index.js",
+  "scripts": {
+    "check": "node --check index.js",
+    "test": "node --check index.js && TARGET=\"$PWD/index.js\" SKIP_TIME=1 node test/audit.test.mjs && TARGET=\"$PWD/index.js\" node test/regression.test.mjs && TARGET=\"$PWD/index.js\" node test/features.test.mjs && TARGET=\"$PWD/index.js\" node test/genres.test.mjs && TARGET=\"$PWD/index.js\" node test/v12.test.mjs && TARGET=\"$PWD/index.js\" node test/freshness.test.mjs && TARGET=\"$PWD/index.js\" node test/v122.test.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
