@@ -7,7 +7,8 @@
   "main": "index.js",
   "scripts": {
     "check": "node --check index.js",
-    "test": "node --check index.js && TARGET=\"$PWD/index.js\" SKIP_TIME=1 node test/audit.test.mjs && TARGET=\"$PWD/index.js\" node test/regression.test.mjs && TARGET=\"$PWD/index.js\" node test/features.test.mjs && TARGET=\"$PWD/index.js\" node test/genres.test.mjs && TARGET=\"$PWD/index.js\" node test/v12.test.mjs && TARGET=\"$PWD/index.js\" node test/freshness.test.mjs && TARGET=\"$PWD/index.js\" node test/v122.test.mjs"
+    "test": "node --check index.js && TARGET=\"$PWD/index.js\" SKIP_TIME=1 node test/audit.test.mjs && TARGET=\"$PWD/index.js\" node test/regression.test.mjs && TARGET=\"$PWD/index.js\" node test/features.test.mjs && TARGET=\"$PWD/index.js\" node test/genres.test.mjs && TARGET=\"$PWD/index.js\" node test/v12.test.mjs && TARGET=\"$PWD/index.js\" node test/freshness.test.mjs && TARGET=\"$PWD/index.js\" node test/v122.test.mjs",
+    "verify": "node tools/verify-freshbeatz.mjs && npm run check && npm test"
   },
   "engines": {
     "node": ">=18"
