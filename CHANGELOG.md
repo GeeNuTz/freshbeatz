@@ -1,5 +1,15 @@
 # Changelog
 
+## 12.4.2 — 2026-11-29
+
+- **Changed:** README screenshots refreshed against the current UI — the Today dashboard (all genres and
+  filtered to UK Garage), a generated playlist, and the Playlists/Automation settings tabs. The old
+  weekly-view images no longer matched what the app shows.
+- **Fixed:** the `v12.4.1` release asset was built from a stale `index.js` (41,524 B) while the tagged
+  file is 75,446 B. `freshbeatz-12.4.2.zip` is built from the tag's tree and is the correct file; the
+  v12.4.1 release carries a note pointing here rather than being rewritten.
+- No code path changed; `index.js` is byte-identical to `v12.4.1` (75,446 B).
+
 ## 12.4.1 — 2026-11-09 · base build
 
 - **Fixed:** the sync log line still referenced a `pages` variable that pagination removal deleted, so a

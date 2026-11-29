@@ -5,7 +5,7 @@
 Fresh Beatz answers one question: *what did I hear for the first time today?* It tracks plays as they
 happen, labels them with a genre, and can build or top up the matching Spotify playlist in one click.
 
-![Weekly dashboard](docs/screenshots/dashboard-weekly.jpg)
+![Today dashboard](docs/screenshots/dashboard-today.jpg)
 
 ---
 
@@ -22,7 +22,7 @@ happen, labels them with a genre, and can build or top up the matching Spotify p
   this app existed — are imported with their real listening time.
 - **Honest stats.** Days where replays could not be observed show `—` instead of a made-up 100 %.
 
-![Weekly dashboard, filtered to UK Garage](docs/screenshots/dashboard-weekly-uk-garage.jpg)
+![Today dashboard, filtered to UK Garage](docs/screenshots/dashboard-today-uk-garage.jpg)
 
 ## Install
 
@@ -46,7 +46,7 @@ then pick **Fresh Beatz** in the left sidebar.
 | **Settings** | Playlist naming, automation, stats.fm, local data, about + changelog. Five sub-tabs, one job each. |
 | **Diagnostics** | Live log, forced history sweep, copy-all for bug reports. Sits on the right edge on purpose. |
 
-![Generated playlist](docs/screenshots/playlist-uk-garage-weekly.jpg)
+![Generated playlist](docs/screenshots/playlist-uk-garage-today.jpg)
 
 ## Settings
 

@@ -1,6 +1,6 @@
 {
-  "version": "12.4.1",
-  "date": "2026-11-09",
+  "version": "12.4.2",
+  "date": "2026-11-29",
   "url": "https://github.com/GeeNuTz/freshbeatz",
-  "notes": "Base build 12.4.1: fixes the sync log ReferenceError; everything else unchanged from 12.4.0."
+  "notes": "Screenshots refreshed against the current UI; no behaviour change."
 }
