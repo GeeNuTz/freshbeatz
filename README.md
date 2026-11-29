@@ -2,10 +2,12 @@
 
 **A Spicetify Custom App that keeps a ledger of the music you discover — and turns any day, week or genre into a playlist.**
 
+> **Screenshots note:** the dashboard and playlist captures showed a real library, so they are not in
+> the public repository. The two settings screenshots below use no personal data.
+
 Fresh Beatz answers one question: *what did I hear for the first time today?* It tracks plays as they
 happen, labels them with a genre, and can build or top up the matching Spotify playlist in one click.
 
-![Today dashboard](docs/screenshots/dashboard-today.jpg)
 
 ---
 
@@ -22,7 +24,6 @@ happen, labels them with a genre, and can build or top up the matching Spotify p
   this app existed — are imported with their real listening time.
 - **Honest stats.** Days where replays could not be observed show `—` instead of a made-up 100 %.
 
-![Today dashboard, filtered to UK Garage](docs/screenshots/dashboard-today-uk-garage.jpg)
 
 ## Install
 
@@ -46,7 +47,6 @@ then pick **Fresh Beatz** in the left sidebar.
 | **Settings** | Playlist naming, automation, stats.fm, local data, about + changelog. Five sub-tabs, one job each. |
 | **Diagnostics** | Live log, forced history sweep, copy-all for bug reports. Sits on the right edge on purpose. |
 
-![Generated playlist](docs/screenshots/playlist-uk-garage-today.jpg)
 
 ## Settings
 
@@ -86,21 +86,18 @@ existed — with their real listening time.
 Auto-sync reads 2 days every 10 minutes (throttled to one run per 30 minutes); a play only counts if it
 passes the same `min(50 %, 30 s)` rule.
 
-![stats.fm settings](docs/screenshots/settings-statsfm.jpg)
 
 ### Data
 
 Shows how much is stored locally (`days · tracks · KB`) and the danger zone. Wiping clears the ledger,
 playlist mapping, genre cache and settings — Spotify playlists are never touched.
 
-![Data settings](docs/screenshots/settings-data.jpg)
 
 ### About
 
 Version, update check against `version.json` in this repository, and the changelog. On a private repo the
 check reports **“Update feed unavailable”** instead of pretending — make the repository public to enable it.
 
-![About settings](docs/screenshots/settings-about.jpg)
 
 ## Stats, exactly
 
@@ -113,7 +110,6 @@ check reports **“Update feed unavailable”** instead of pretending — make t
 | **Total Plays** | Plays recorded for the day/week, replays included. |
 | **Current Streak** | Consecutive days with at least one discovery; an empty today does not break it. |
 
-![Diagnostics](docs/screenshots/diagnostics.jpg)
 
 ## Data, privacy, and what leaves the machine
 
