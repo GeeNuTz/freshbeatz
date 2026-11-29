@@ -154,6 +154,17 @@ settings behave consistently. Further work should stay additive and keep the tes
 
 See [CHANGELOG.md](CHANGELOG.md), or Settings → About inside the app.
 
+## Credits & thanks
+
+Fresh Beatz bundles no third-party code. It stands on:
+
+- **Spicetify** — custom-app runtime — [spicetify.app](https://spicetify.app)
+- **Spotify** — library, playback and playlist APIs — Spotify AB
+- **stats.fm** — public new-release and discovery data — [stats.fm](https://stats.fm)
+
+Thanks to the Spicetify maintainers for the custom-app slot, and to stats.fm for keeping discovery
+data reachable without an account.
+
 ## License
 
 MIT — see [LICENSE](LICENSE).
