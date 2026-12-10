@@ -1,6 +1,6 @@
 {
-  "version": "12.5.0",
+  "version": "12.5.1",
   "date": "2026-12-10",
   "url": "https://github.com/GeeNuTz/freshbeatz",
-  "notes": "Update card: checks the repository for a newer build and offers Update now / Later."
+  "notes": "Update check no longer runs where there is no DOM (tests/CI)."
 }

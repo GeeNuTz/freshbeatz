@@ -1,6 +1,6 @@
 {
   "name": "freshbeatz",
-  "version": "12.5.0",
+  "version": "12.5.1",
   "private": true,
   "description": "Spicetify Custom App that tracks daily new music discoveries and builds playlists from them.",
   "license": "MIT",

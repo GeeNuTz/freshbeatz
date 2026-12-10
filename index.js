@@ -1,6 +1,6 @@
 /*!
  * Fresh Beatz — your daily new music discoveries (Spicetify Custom App)
- * v12.5.0 · https://github.com/GeeNuTz/freshbeatz
+ * v12.5.1 · https://github.com/GeeNuTz/freshbeatz
  *
  * WHAT IT DOES
  *   Keeps a local ledger of tracks you hear for the first time ("fresh"), labels them with a genre,
@@ -50,7 +50,7 @@
  *   - Everything that writes to Spotify is user-triggered, except auto-create (opt-in).
  *   - pytest-free, dependency-free: tests live in test/ and mock Spicetify in Node.
  */
-const VERSION = "12.5.0";
+const VERSION = "12.5.1";
 
 // Shown in Settings -> About, and mirrored in CHANGELOG.md in the repo.
 const CHANGELOG = [
@@ -1567,6 +1567,7 @@ const CHANGELOG = [
       document.body.appendChild(overlay);
     }
     async function check() {
+    if (typeof document === "undefined" || typeof document.createElement !== "function" || !document.body) return;
       const last = parseInt(ls.get(KEY_CHECKED) || "0", 10) || 0;
       if (Date.now() - last < CHECK_EVERY) return;
       ls.set(KEY_CHECKED, String(Date.now()));
