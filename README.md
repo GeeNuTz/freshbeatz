@@ -25,8 +25,6 @@ happen, labels them with a genre, and can build or top up the matching Spotify p
 | :--- | :--- |
 | <img src="docs/screenshots/settings-playlists.jpg" width="300" alt="Playlists settings"> | <img src="docs/screenshots/settings-automation.jpg" width="300" alt="Automation settings"> |
 
-The captures show the Settings tabs and contain no personal data.
-
 ## 🛠️ Architecture & Tech Stack
 
 | Component | Technology | Purpose |

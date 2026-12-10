@@ -20,7 +20,7 @@ ok('package.json version matches source', pkg.version === srcVersion, `${pkg.ver
 ok('version.json version matches source', vjson.version === srcVersion, `${vjson.version} vs ${srcVersion}`);
 ok('version.json has a date', Boolean(vjson.date));
 ok('version.json has notes', Boolean(vjson.notes));
-ok('changelog mentions the current version', read('CHANGELOG.md').includes(`## ${srcVersion}`), srcVersion);
+ok('changelog mentions the current version', new RegExp(`^## \\[?${srcVersion.replace(/\./g, '\\.')}\\]?`, 'm').test(read('CHANGELOG.md')), srcVersion);
 
 const imgs = [...read('README.md').matchAll(/!\[[^\]]*\]\(([^)]+)\)/g)].map((x) => x[1]);
 for (const img of imgs) {
