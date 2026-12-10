@@ -1,31 +1,46 @@
-# Fresh Beatz
+# 📦 Fresh Beatz
 
-**A Spicetify Custom App that keeps a ledger of the music you discover — and turns any day, week or genre into a playlist.**
-
-> **Screenshots note:** the dashboard and playlist captures showed a real library, so they are not in
-> the public repository. The two settings screenshots below use no personal data.
+> A Spicetify Custom App that keeps a ledger of the music you discover — and turns any day, week or
+> genre into a playlist.
 
 Fresh Beatz answers one question: *what did I hear for the first time today?* It tracks plays as they
 happen, labels them with a genre, and can build or top up the matching Spotify playlist in one click.
 
+## 🚀 Key Features
 
----
-
-## What it does
-
-- **Real-time discovery tracking.** A play counts once you have listened to `min(50 %, 30 s)`; paused time
-  does not count, and skipping early does not create a discovery.
+- **Real-time discovery tracking.** A play counts once you have listened to `min(50 %, 30 s)`; paused
+  time does not count, and skipping early does not create a discovery.
 - **A discovery happens once.** A track enters the ledger on the day it was first heard and never again —
   replays count as plays, not as new music.
-- **Genres** resolved from Spotify, then GraphQL, then a stats.fm fallback, normalised into one vocabulary
-  (`UK Garage`, not `Uk Garage` / `Ukg Revival` / `Garage`).
-- **Playlists** from templates, 500 tracks per part, kept current by **Sync**.
-- **Phone plays** with an optional linked stats.fm profile: streams from any device — including days before
-  this app existed — are imported with their real listening time.
+- **One genre vocabulary.** Genres resolved from Spotify, then GraphQL, then a stats.fm fallback, and
+  normalised into one spelling (`UK Garage`, not `Uk Garage` / `Ukg Revival` / `Garage`).
+- **Playlists from templates**, 500 tracks per part, kept current by **Sync**.
+- **Phone plays** with an optional linked stats.fm profile: streams from any device — including days
+  before this app existed — are imported with their real listening time.
 - **Honest stats.** Days where replays could not be observed show `—` instead of a made-up 100 %.
 
+## 🖼️ Screenshots
 
-## Install
+| Playlists settings | Automation settings |
+| :--- | :--- |
+| <img src="docs/screenshots/settings-playlists.jpg" width="300" alt="Playlists settings"> | <img src="docs/screenshots/settings-automation.jpg" width="300" alt="Automation settings"> |
+
+The captures show the Settings tabs and contain no personal data.
+
+## 🛠️ Architecture & Tech Stack
+
+| Component | Technology | Purpose |
+| :--- | :--- | :--- |
+| App runtime | Spicetify 2.x Custom App slot | loads `index.js` as a plain script and registers the sidebar entry |
+| UI | React via `Spicetify.React`, styled by `style.css` | dashboard, settings, diagnostics and playlist controls |
+| Ledger | `Spicetify.LocalStorage` | discoveries, plays, playlist mappings, genre cache and settings |
+| Genre resolution | Spotify, Spotify GraphQL, stats.fm fallback | one normalised genre vocabulary for every track |
+| Playlists | Spotify playlist API | create and sync daily or weekly playlists, 500 tracks per part |
+| stats.fm import | public stats.fm profile | phone plays and backfill with real listening time |
+| App shell | `manifest.json`, `style.css`, `index.js` | Custom App registration, styling and logic |
+| Tooling | Node.js ≥ 18 | seven test suites and the version gate |
+
+## ⚙️ Quick Start & Installation
 
 Requires [Spicetify](https://spicetify.app) 2.x with a Custom App slot.
 
@@ -36,8 +51,9 @@ spicetify config custom_apps freshbeatz
 spicetify apply
 ```
 
-Windows: `%appdata%\spicetify\CustomApps\freshbeatz`. Open the folder as a Custom App, restart Spotify,
-then pick **Fresh Beatz** in the left sidebar.
+On Windows the folder is `%appdata%\spicetify\CustomApps\freshbeatz`.
+
+Restart Spotify, then pick **Fresh Beatz** in the left sidebar.
 
 ## Using it
 
@@ -46,7 +62,6 @@ then pick **Fresh Beatz** in the left sidebar.
 | **Dashboard** | Pick a day (or *Weekly*), optionally a genre. **Create Playlist** builds it; **Sync to Playlist** tops up the mapped one. |
 | **Settings** | Playlist naming, automation, stats.fm, local data, about + changelog. Five sub-tabs, one job each. |
 | **Diagnostics** | Live log, forced history sweep, copy-all for bug reports. Sits on the right edge on purpose. |
-
 
 ## Settings
 
@@ -86,18 +101,16 @@ existed — with their real listening time.
 Auto-sync reads 2 days every 10 minutes (throttled to one run per 30 minutes); a play only counts if it
 passes the same `min(50 %, 30 s)` rule.
 
-
 ### Data
 
 Shows how much is stored locally (`days · tracks · KB`) and the danger zone. Wiping clears the ledger,
 playlist mapping, genre cache and settings — Spotify playlists are never touched.
 
-
 ### About
 
 Version, update check against `version.json` in this repository, and the changelog. On a private repo the
-check reports **“Update feed unavailable”** instead of pretending — make the repository public to enable it.
-
+check reports **“Update feed unavailable”** instead of pretending — make the repository public to enable
+it.
 
 ## Stats, exactly
 
@@ -109,7 +122,6 @@ check reports **“Update feed unavailable”** instead of pretending — make t
 | **Fresh Rate** | First-time tracks ÷ plays **for the same day/week** — the genre filter never skews it. Shows `—` when replays could not be observed. |
 | **Total Plays** | Plays recorded for the day/week, replays included. |
 | **Current Streak** | Consecutive days with at least one discovery; an empty today does not break it. |
-
 
 ## Data, privacy, and what leaves the machine
 
@@ -123,44 +135,38 @@ Everything is stored locally with `Spicetify.LocalStorage`. No account, no analy
 
 ## Development
 
-One `index.js` IIFE — Spicetify loads it as a plain script, no bundler. The tests run the real file against
-a mocked Spicetify in Node (virtual clock, virtual timers, minimal React renderer), so they need neither
-Spotify nor a browser:
+One `index.js` IIFE — Spicetify loads it as a plain script, no bundler.
 
 ```bash
-cd test
-TARGET=../v12.4.1/index.js SKIP_TIME=1 node audit.test.mjs
-TARGET=../v12.4.1/index.js node regression.test.mjs
-TARGET=../v12.4.1/index.js node features.test.mjs
-TARGET=../v12.4.1/index.js node genres.test.mjs
-TARGET=../v12.4.1/index.js node v12.test.mjs
-TARGET=../v12.4.1/index.js node freshness.test.mjs
-TARGET=../v12.4.1/index.js node v122.test.mjs
+npm test        # syntax check + seven test suites
+npm run verify  # version gate, syntax check and the full test run
 ```
 
-77 checks across seven suites. The file header documents the data flow, storage keys and invariants.
+77 checks across seven suites. The tests run the real file against a mocked Spicetify in Node — virtual
+clock, virtual timers, minimal React renderer — so they need neither Spotify nor a browser. The file
+header documents the data flow, storage keys and invariants.
 
 ## Versioning
 
-**v12.4.1 is the base build** — the first version where discovery, play counts, rate, playlist sync and
-settings behave consistently. Further work should stay additive and keep the test suites green.
-`version.json` mirrors `VERSION` in `index.js`.
+`version.json` mirrors `VERSION` in `index.js`; the publish gate fails if they disagree. The current
+build is the base line where discovery, play counts, rate, playlist sync and settings behave
+consistently. Further work should stay additive and keep the test suites green.
 
-## Changelog
+## 🤝 Credits & Acknowledgments
 
-See [CHANGELOG.md](CHANGELOG.md), or Settings → About inside the app.
+- **[Spicetify](https://spicetify.app)** — the Spicetify project. Custom-app runtime, sidebar slot and
+  the React and storage APIs the app runs on.
+- **Spotify** — Spotify AB. Library, playback and playlist APIs. The source of the library, playback and
+  playlist data the app works with.
+- **[stats.fm](https://stats.fm)** — stats.fm. Public new-release and discovery data used for phone
+  plays, backfill and the genre fallback.
 
-## Credits & thanks
-
-Fresh Beatz bundles no third-party code. It stands on:
-
-- **Spicetify** — custom-app runtime — [spicetify.app](https://spicetify.app)
-- **Spotify** — library, playback and playlist APIs — Spotify AB
-- **stats.fm** — public new-release and discovery data — [stats.fm](https://stats.fm)
-
-Thanks to the Spicetify maintainers for the custom-app slot, and to stats.fm for keeping discovery
-data reachable without an account.
+Fresh Beatz is an unofficial app and is not affiliated with Spotify or stats.fm.
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT — see [`LICENSE`](LICENSE).
+
+## Changelog
+
+Every release is listed in [`CHANGELOG.md`](CHANGELOG.md), or open Settings → About inside the app.

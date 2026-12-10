@@ -1,6 +1,6 @@
 # Changelog
 
-## 12.4.2 — 2026-11-29
+## [12.4.2] - 2026-11-29
 
 - **Changed:** README screenshots refreshed against the current UI — the Today dashboard (all genres and
   filtered to UK Garage), a generated playlist, and the Playlists/Automation settings tabs. The old
@@ -16,7 +16,7 @@
   successful stats.fm sync reported `ReferenceError: pages is not defined` after saving its data.
 - Added a regression check that a sync completes with no runtime errors.
 
-## 12.4.0 — 2026-11-09
+## [12.4.0] - 2026-11-09
 
 - **Fixed scope mismatch:** the Fresh Rate used the genre-filtered track count over the day's play
   count (28 garage tracks ÷ 79 plays = 35 %). Plays and rate now always describe the same day/week;
@@ -24,7 +24,7 @@
 - The list, Fresh Tracks card and Genres card still follow the genre filter — only the rate is period-scoped.
 - Marked as the **base build**: discovery, play counts, rate, playlist sync and settings are consistent.
 
-## 12.3.0 — 2026-11-09
+## [12.3.0] - 2026-11-09
 
 - **Fixed rebuild:** stats.fm ignores `before=` pagination, so v12.2 read only the newest page and then
   treated every older day as "no plays" — `max(0, fresh)` recreated the fake 100 %. The rebuild now reads
@@ -35,7 +35,7 @@
 - Empty stream lists are an error, never a silent fake.
 - Periodic sync reads 300 streams (1000 on manual sync) in one request.
 
-## 12.2.0 — 2026-11-09
+## [12.2.0] - 2026-11-09
 
 - **Days without replay data no longer claim 100 %.** A rate is only shown when replays were
   observable (v12.1+ tracking, or a day rebuilt from stats.fm); otherwise the card shows `—`.
@@ -43,7 +43,7 @@
   last 7 days, so older days get an honest Fresh Rate.
 - **Weekly Fresh Rate** is only shown when every day in the window has replay data.
 
-## 12.1.0 — 2026-11-09
+## [12.1.0] - 2026-11-09
 
 - **Fixed:** replaying a track you already knew no longer files it as a new discovery. `recordPlay` now
   consults `seenTracks` before touching the daily ledger.
@@ -54,7 +54,7 @@
   and their seen-timestamp is corrected.
 - Fresh Rate now falls below 100 % as soon as you replay known music.
 
-## 12.0.0 — 2026-11-09
+## [12.0.0] - 2026-11-09
 
 - Settings rebuilt with sub-tabs: **Playlists**, **Automation**, **stats.fm**, **Data**, **About**.
 - **Diagnostics** moved to the right edge of the tab bar.
@@ -63,12 +63,12 @@
 - Stats now follow the genre filter — no more "26 genres" while one track is shown.
 - Full in-code documentation of the data flow and storage keys.
 
-## 11.2.2 — 2026-11-09
+## [11.2.2] - 2026-11-09
 
 - Removed the unused stats.fm account field; the anonymous genre lookup stayed.
 - Genre matches are verified by Spotify artist id, so a same-name artist cannot poison the cache.
 
-## 11.2.0 — 2026-11-09
+## [11.2.0] - 2026-11-09
 
 - **Total Time** uses real listened time instead of full track lengths.
 - History sweeps count toward **Total Plays**; legacy days are backfilled.
@@ -78,7 +78,7 @@
 - Optional **auto-create** of the daily playlist.
 - Quota-safe persistence with a 730-day trim.
 
-## 11.0.0 — 2026-11-08
+## [11.0.0] - 2026-11-08
 
 - Weekly view, genre filter, playlist naming templates.
 - Real-time tracking and history reconciliation.
