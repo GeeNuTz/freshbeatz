@@ -1,5 +1,26 @@
 # Changelog
 
+## [12.5.0] - 2026-12-10
+
+### 🚀 Upgrades & New Features
+- **Update card for the custom app.** Checks the repository for a newer build on start and every six hours, shows
+  the changelog highlights, and offers **Update now** / **Later** / release page. The daily updater installs all
+  three app files together, so the next launch is current either way.
+
+### 🐛 Bug Fixes & Corrections
+- None in this release.
+
+### 🔌 Addons & Extensions
+- Nothing new.
+
+### 🛠️ Maintenance & Refactoring
+- The updater treats the app as a file set (`index.js`, `manifest.json`, `style.css`) instead of a single script.
+- Repository is public, so the app can read its own version and changelog without a token.
+
+### 🤝 Credits & Acknowledgments
+- **Spicetify** — custom-app API.
+- **Listening Stats** — the update-card pattern this follows.
+
 ## [12.4.2] - 2026-11-29
 
 - **Changed:** README screenshots refreshed against the current UI — the Today dashboard (all genres and

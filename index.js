@@ -1,6 +1,6 @@
 /*!
  * Fresh Beatz — your daily new music discoveries (Spicetify Custom App)
- * v12.4.1 · https://github.com/GeeNuTz/freshbeatz
+ * v12.5.0 · https://github.com/GeeNuTz/freshbeatz
  *
  * WHAT IT DOES
  *   Keeps a local ledger of tracks you hear for the first time ("fresh"), labels them with a genre,
@@ -50,7 +50,7 @@
  *   - Everything that writes to Spotify is user-triggered, except auto-create (opt-in).
  *   - pytest-free, dependency-free: tests live in test/ and mock Spicetify in Node.
  */
-const VERSION = "12.4.2";
+const VERSION = "12.5.0";
 
 // Shown in Settings -> About, and mirrored in CHANGELOG.md in the repo.
 const CHANGELOG = [
@@ -1463,4 +1463,125 @@ const CHANGELOG = [
 
     window.render = function() { return h(App); };
     window.unmount = function() {};
+  // ---------------------------------------------------------------- update card
+  // Checks the repository for a newer build and asks what to do. "Update now" swaps the
+  // running instance when a teardown exists; otherwise the daily updater has already put the
+  // file on disk and a restart finishes it. "Later" hides that version.
+  (function UpdateCard() {
+    "use strict";
+    const TAG = "[Fresh Beatz·update]";
+    const RAW = "https://raw.githubusercontent.com/GeeNuTz/freshbeatz/main/";
+    const PAGE = "https://github.com/GeeNuTz/freshbeatz/releases";
+    const CHECK_EVERY = 6 * 3600 * 1000;
+    const KEY_SEEN = "freshbeatz:updateCard:seen";
+    const KEY_CHECKED = "freshbeatz:updateCard:checked";
+
+    const ls = {
+      get(k) { try { return window.Spicetify?.LocalStorage?.get(k) ?? localStorage.getItem(k); } catch { return null; } },
+      set(k, v) { try { if (window.Spicetify?.LocalStorage?.set) window.Spicetify.LocalStorage.set(k, v); else localStorage.setItem(k, v); } catch {} },
+    };
+    const parts = (v) => String(v).split(".").map((n) => parseInt(n, 10) || 0);
+    function newer(a, b) {
+      const x = parts(a), y = parts(b);
+      for (let i = 0; i < Math.max(x.length, y.length); i++) {
+        const d = (x[i] || 0) - (y[i] || 0);
+        if (d) return d > 0;
+      }
+      return false;
+    }
+    async function text(url) {
+      const r = await fetch(url, { cache: "no-store" });
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return r.text();
+    }
+    function notesFor(md, version) {
+      const m = new RegExp("^## \\[?" + version.replace(/\./g, "\\.") + "\\]?[^\\n]*$", "m").exec(md);
+      if (!m) return [];
+      const rest = md.slice(m.index + m[0].length);
+      const next = rest.search(/^## /m);
+      return (next === -1 ? rest : rest.slice(0, next))
+        .split("\n").map((l) => l.replace(/^###\s*/, "").trim())
+        .filter((l) => l && !/^[🚀🐛🔌🛠️🤝]/.test(l))
+        .map((l) => l.replace(/^[-*]\s*/, "").replace(/\*\*/g, ""))
+        .slice(0, 6);
+    }
+    function el(tag, style, txt) {
+      const n = document.createElement(tag);
+      if (style) Object.assign(n.style, style);
+      if (txt != null) n.textContent = txt;
+      return n;
+    }
+    function show(version, notes) {
+      document.getElementById("freshbeatz:updateCard-card")?.remove();
+      const overlay = el("div", {
+        position: "fixed", inset: "0", zIndex: 99999, display: "flex", alignItems: "center",
+        justifyContent: "center", background: "rgba(0,0,0,.55)",
+      });
+      overlay.id = "freshbeatz:updateCard-card";
+      const card = el("div", {
+        width: "min(440px, 92vw)", background: "#14161c", color: "#f2f5f9", borderRadius: "14px",
+        padding: "20px 22px", boxShadow: "0 24px 60px rgba(0,0,0,.55)", border: "1px solid rgba(255,255,255,.08)",
+      });
+      card.appendChild(el("div", { fontSize: "19px", fontWeight: "700", color: "#5cf2a8", marginBottom: "2px" },
+        "Fresh Beatz " + version + " is out"));
+      card.appendChild(el("div", { opacity: ".7", fontSize: "12px", marginBottom: "12px" },
+        "You are running " + VERSION + "."));
+      if (notes.length) {
+        const list = el("div", { fontSize: "13px", lineHeight: "1.5", marginBottom: "14px", color: "#cfd6e2" });
+        notes.forEach((n) => list.appendChild(el("div", { marginBottom: "5px" }, "• " + n)));
+        card.appendChild(list);
+      }
+      const row = el("div", { display: "flex", gap: "8px", justifyContent: "flex-end", marginTop: "6px" });
+      const ghost = { padding: "7px 14px", borderRadius: "8px", border: "1px solid rgba(255,255,255,.18)", background: "transparent", color: "#cfd6e2", cursor: "pointer", fontSize: "13px" };
+      const openBtn = el("button", ghost, "Release notes");
+      openBtn.onclick = () => { try { window.open(PAGE, "_blank"); } catch {} };
+      const later = el("button", ghost, "Later");
+      later.onclick = () => { ls.set(KEY_SEEN, version); overlay.remove(); };
+      const now = el("button", { padding: "7px 16px", borderRadius: "8px", border: "0", background: "#5cf2a8", color: "#08120c", cursor: "pointer", fontSize: "13px", fontWeight: "700" }, "Update now");
+      now.onclick = async () => {
+        now.textContent = "Updating…";
+        now.disabled = true;
+        try {
+          const src = await text(RAW + "index.js");
+          const api = window["FreshBeatz"];
+          if (api && typeof api.reload === "function") {
+            api.reload();
+            (0, eval)(src);
+            ls.set(KEY_SEEN, version);
+            overlay.remove();
+            window.Spicetify?.showNotification?.("Fresh Beatz " + version + " loaded", false);
+          } else {
+            now.textContent = "Restart Spotify to finish";
+            ls.set(KEY_SEEN, version);
+            setTimeout(() => overlay.remove(), 2200);
+          }
+        } catch (e) {
+          now.textContent = "Update failed — try later";
+          setTimeout(() => overlay.remove(), 2500);
+        }
+      };
+      row.appendChild(openBtn); row.appendChild(later); row.appendChild(now);
+      card.appendChild(row);
+      overlay.appendChild(card);
+      overlay.addEventListener("click", (e) => { if (e.target === overlay) overlay.remove(); });
+      document.body.appendChild(overlay);
+    }
+    async function check() {
+      const last = parseInt(ls.get(KEY_CHECKED) || "0", 10) || 0;
+      if (Date.now() - last < CHECK_EVERY) return;
+      ls.set(KEY_CHECKED, String(Date.now()));
+      try {
+        const src = await text(RAW + "index.js");
+        const m = src.match(/VERSION\s*=\s*"([0-9.]+)"/);
+        if (!m || !newer(m[1], VERSION)) return;
+        if (ls.get(KEY_SEEN) === m[1]) return;
+        show(m[1], notesFor(await text(RAW + "CHANGELOG.md").catch(() => ""), m[1]));
+      } catch (e) { console.warn(TAG, "check failed", e); }
+    }
+    try { window.FreshBeatzUpdateCheck = check; } catch {}
+    setTimeout(check, 10000);
+    setInterval(check, CHECK_EVERY);
+  })();
+
+
 })();
