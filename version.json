@@ -1,6 +1,6 @@
 {
-  "version": "12.5.1",
+  "version": "12.6.0",
   "date": "2026-12-10",
   "url": "https://github.com/GeeNuTz/freshbeatz",
-  "notes": "Update check no longer runs where there is no DOM (tests/CI)."
+  "notes": "Update dialog rebuilt in the Listening Stats pattern."
 }
