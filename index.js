@@ -1,6 +1,6 @@
 /*!
  * Fresh Beatz — your daily new music discoveries (Spicetify Custom App)
- * v12.6.0 · https://github.com/GeeNuTz/freshbeatz
+ * v12.7.0 · https://github.com/GeeNuTz/freshbeatz
  *
  * WHAT IT DOES
  *   Keeps a local ledger of tracks you hear for the first time ("fresh"), labels them with a genre,
@@ -50,7 +50,7 @@
  *   - Everything that writes to Spotify is user-triggered, except auto-create (opt-in).
  *   - pytest-free, dependency-free: tests live in test/ and mock Spicetify in Node.
  */
-const VERSION = "12.6.0";
+const VERSION = "12.7.0";
 
 // Shown in Settings -> About, and mirrored in CHANGELOG.md in the repo.
 const CHANGELOG = [
@@ -1381,22 +1381,39 @@ const CHANGELOG = [
             )
         );
 
-        const renderSettings = () => h("div", { className: "fb-settings-page" },
-            h("div", { className: "fb-subtabs" },
-                h("button", { className: `fb-subtab ${settingsTab === "playlists" ? "active" : ""}`, onClick: () => setSettingsTab("playlists") }, "Playlists"),
-                h("button", { className: `fb-subtab ${settingsTab === "automation" ? "active" : ""}`, onClick: () => setSettingsTab("automation") }, "Automation"),
-                h("button", { className: `fb-subtab ${settingsTab === "statsfm" ? "active" : ""}`, onClick: () => setSettingsTab("statsfm") }, "stats.fm"),
-                h("button", { className: `fb-subtab ${settingsTab === "data" ? "active" : ""}`, onClick: () => setSettingsTab("data") }, "Data"),
-                h("button", { className: `fb-subtab ${settingsTab === "about" ? "active" : ""}`, onClick: () => setSettingsTab("about") }, "About")
-            ),
-            h("div", { className: "fb-card" },
-                settingsTab === "playlists" && sectionPlaylists(),
-                settingsTab === "automation" && sectionAutomation(),
-                settingsTab === "statsfm" && sectionStatsFm(),
-                settingsTab === "data" && sectionData(),
-                settingsTab === "about" && sectionAbout()
-            )
-        );
+        // Settings follow the Listening Stats layout: a section list on the left, one page on
+        // the right, each page opening with a title and a one-line description.
+        const SETTINGS_SECTIONS = [
+            ["playlists", "Playlists", "Names, auto-creation and how each list is built."],
+            ["automation", "Automation", "What happens without you: sweeps, refreshes and defaults."],
+            ["statsfm", "stats.fm", "Your profile, and what is read from it."],
+            ["data", "Data", "Exports, imports and what is stored on this device."],
+            ["about", "About", "Version, changelog and where the code lives."]
+        ];
+        const renderSettings = () => {
+            const active = SETTINGS_SECTIONS.find(([id]) => id === settingsTab) || SETTINGS_SECTIONS[0];
+            return h("div", { className: "fb-settings-page" },
+                h("aside", { className: "fb-set-nav" },
+                    h("div", { className: "fb-set-nav-title" }, "Settings"),
+                    SETTINGS_SECTIONS.map(([id, label]) =>
+                        h("button", {
+                            key: id,
+                            className: `fb-subtab fb-set-nav-item ${settingsTab === id ? "active" : ""}`,
+                            onClick: () => setSettingsTab(id)
+                        }, label)
+                    )
+                ),
+                h("div", { className: "fb-set-main" },
+                    h("h2", { className: "fb-set-heading" }, active[1]),
+                    h("p", { className: "fb-set-desc" }, active[2]),
+                    settingsTab === "playlists" && sectionPlaylists(),
+                    settingsTab === "automation" && sectionAutomation(),
+                    settingsTab === "statsfm" && sectionStatsFm(),
+                    settingsTab === "data" && sectionData(),
+                    settingsTab === "about" && sectionAbout()
+                )
+            );
+        };
 
         const renderDiagnostics = () => h("div", null,
                                           h("div", { style: { display: "flex", justifyContent: "space-between", marginBottom: "16px" } },

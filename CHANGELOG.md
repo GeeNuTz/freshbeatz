@@ -1,5 +1,24 @@
 # Changelog
 
+## [12.7.0] - 2026-12-10
+
+### 🚀 Upgrades & New Features
+- **Settings follow the sectioned layout:** a section list on the left (Playlists, Automation, stats.fm, Data, About)
+  and one page on the right, each with its own title and description.
+- **Checkboxes render as switches** in Settings, matching the reference dialog.
+
+### 🐛 Bug Fixes & Corrections
+- None in this release.
+
+### 🔌 Addons & Extensions
+- Nothing new.
+
+### 🛠️ Maintenance & Refactoring
+- Every existing control and handler is unchanged; only the container and the row alignment moved.
+
+### 🤝 Credits & Acknowledgments
+- **Listening Stats (Xndr2)** — the settings layout this follows.
+
 ## [12.6.0] - 2026-12-10
 
 ### 🚀 Upgrades & New Features
